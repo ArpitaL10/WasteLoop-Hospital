@@ -1,0 +1,57 @@
+### Variables
+@baseUrl = http://127.0.0.1:5000
+
+### Admin Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@wasteloop.local",
+  "password": "ChangeMe123!"
+}
+
+### Staff Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "staff@wasteloop.local",
+  "password": "ChangeMe123!"
+}
+
+### Handler Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "handler@wasteloop.local",
+  "password": "ChangeMe123!"
+}
+
+### Auditor Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "auditor@wasteloop.local",
+  "password": "ChangeMe123!"
+}
+
+
+### Current User
+GET {{baseUrl}}/auth/me
+Authorization: Bearer YOUR_TOKEN_HERE
+
+
+### Admin Protected Route - Correct Role
+GET {{baseUrl}}/api/test/admin
+Authorization: Bearer YOUR_ADMIN_TOKEN_HERE
+
+
+### Admin Protected Route - Wrong Role
+GET {{baseUrl}}/api/test/admin
+Authorization: Bearer YOUR_STAFF_TOKEN_HERE
+
+
+### Admin Protected Route - No Token
+GET {{baseUrl}}/api/test/admin

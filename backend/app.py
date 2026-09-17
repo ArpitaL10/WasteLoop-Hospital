@@ -1,17 +1,64 @@
+import os
+
 from flask import Flask, jsonify
+from flask_migrate import Migrate
+from flask_jwt_extended import JWTManager
+from dotenv import load_dotenv
+
+from extensions import db, jwt
+from routes.auth import auth_bp
+from auth import require_role
+from routes.cycles import cycles_bp
+from routes.batches import batches_bp
+from routes.departments import departments_bp
+from routes.dsu import dsu_bp
+
+load_dotenv()
+
 
 app = Flask(__name__)
+
+app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
+    "DATABASE_URL"
+)
+
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
+app.config["JWT_SECRET_KEY"] = os.getenv(
+    "JWT_SECRET_KEY"
+)
+
+
+db.init_app(app)
+jwt.init_app(app)
+
+migrate = Migrate(app, db)
+
+app.register_blueprint(auth_bp)
+app.register_blueprint(departments_bp)
+app.register_blueprint(cycles_bp)
+app.register_blueprint(batches_bp)
+app.register_blueprint(dsu_bp)
 
 @app.route("/")
 def home():
     return "WasteLoop Hospital Backend is running"
 
-@app.route("/api/health", methods=["GET"])
+
+@app.route("/api/health")
+@app.route("/api/test/admin", methods=["GET"])
+@require_role("admin")
+def admin_test():
+    return jsonify({
+        "status": "ok",
+        "message": "Admin access granted"
+    })
 def health():
     return jsonify({
         "status": "ok",
         "message": "WasteLoop backend is running"
     })
+
 
 if __name__ == "__main__":
     app.run(debug=True)

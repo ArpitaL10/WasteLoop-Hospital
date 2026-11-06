@@ -404,7 +404,6 @@ Example request shape (all 18 test codes and all macro dimensions are required):
 \`\`\`json
 {
   "assessment_label": "Quarter 1 2027 audit",
-  "confidence": 0.5,
   "test_scores": {
     "T01": 3.0, "T02": 2.5, "T03": 4.0, "T04": 2.0, "T05": 3.5,
     "T06": 2.0, "T07": 3.5, "T08": 3.0, "T09": 4.0, "T10": 2.5,

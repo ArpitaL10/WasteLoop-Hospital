@@ -11,6 +11,7 @@ from routes.cycles import cycles_bp
 from routes.batches import batches_bp
 from routes.departments import departments_bp
 from routes.dsu import dsu_bp
+from routes.scorecard import scorecard_bp
 
 load_dotenv()
 
@@ -37,6 +38,7 @@ app.register_blueprint(departments_bp)
 app.register_blueprint(cycles_bp)
 app.register_blueprint(batches_bp)
 app.register_blueprint(dsu_bp)
+app.register_blueprint(scorecard_bp)
 
 
 @app.route("/")

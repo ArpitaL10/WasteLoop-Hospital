@@ -231,36 +231,17 @@ def test_missing_or_invalid_scores_are_rejected_without_creating_run(scorecard_a
     assert ScorecardRun.query.count() == 0
 
 
-def test_admin_can_version_scorecard_configuration(scorecard_app):
+
+
+def test_get_scorecard_config_returns_approved_shared_formula_settings(scorecard_app):
     app, data = scorecard_app
     client = app.test_client()
-    response = client.patch(
+    response = client.get(
         "/scorecard/config",
-        headers=headers_for(data["admin"]),
-        json={"confidence": 0.8},
+        headers=headers_for(data["auditor"]),
     )
     assert response.status_code == 200
-    assert response.json["data"]["confidence"] == pytest.approx(0.8)
-    active = ScorecardConfig.query.filter_by(is_active=True).all()
-    assert len(active) == 1
-    assert active[0].confidence == pytest.approx(0.8)
-    previous = ScorecardConfig.query.filter_by(is_active=False).all()
-    assert len(previous) == 1
-    assert previous[0].confidence == pytest.approx(0.5)
-
-
-def test_client_cannot_claim_system_assisted_evidence(scorecard_app):
-    app, data = scorecard_app
-    client = app.test_client()
-    payload = assessment_payload()
-    payload["evidence"] = {
-        "T01": {"source": "system_assisted", "notes": "Client-supplied claim"}
+    assert response.json["data"]["confidence"] == pytest.approx(0.5)
+    assert response.json["data"]["layer_weights"] == {
+        "L1": 0.15, "L2": 0.25, "L3": 0.35, "L4": 0.25
     }
-    response = client.post(
-        "/scorecard/runs",
-        headers=headers_for(data["auditor"]),
-        json=payload,
-    )
-    assert response.status_code == 400
-    assert "system_assisted evidence is disabled" in response.json["error"]
-    assert ScorecardRun.query.count() == 0

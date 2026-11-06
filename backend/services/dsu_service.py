@@ -3,7 +3,7 @@ from extensions import db
 
 
 def find_representative(batch_id):
-    batch = WasteBatch.query.get(batch_id)
+    batch = db.session.get(WasteBatch, batch_id)
 
     if batch is None:
         return None
@@ -19,9 +19,7 @@ def find_representative(batch_id):
     while current.group_representative_id != current.id:
         path.append(current)
 
-        representative = WasteBatch.query.get(
-            current.group_representative_id
-        )
+        representative = db.session.get(WasteBatch, current.group_representative_id)
 
         if representative is None:
             current.group_representative_id = current.id
@@ -50,8 +48,8 @@ def union(batch_id_a, batch_id_b):
     if root_a == root_b:
         return root_a
 
-    root_a_batch = WasteBatch.query.get(root_a)
-    root_b_batch = WasteBatch.query.get(root_b)
+    root_a_batch = db.session.get(WasteBatch, root_a)
+    root_b_batch = db.session.get(WasteBatch, root_b)
 
     if root_a_batch.id < root_b_batch.id:
         winner = root_a_batch

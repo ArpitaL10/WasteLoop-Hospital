@@ -85,13 +85,25 @@ Use the Flask application configured in this repository. Initialize migrations o
 flask --app app db upgrade
 ```
 
-### 5. Run the backend
+### 5. Seed illustrative demo data (optional)
+
+Before running the seed script, set four different random passwords (at least 16 characters) for the admin, staff, handler, and auditor demo users in the root `.env` file. The seed script refuses to use a shared hardcoded password.
+
+From the `backend/` directory:
+
+```bash
+python seed.py
+```
+
+Seeded records and scorecard values are illustrative demonstration data, not measured hospital observations. The batch generator also contains a benchmark constant that requires source attribution or replacement before any real-world interpretation.
+
+### 6. Run the backend
 
 ```bash
 python app.py
 ```
 
-The backend's root endpoint should return a simple running message. The health endpoint is exposed at `/api/health`.
+The backend's root endpoint should return a simple running message. The public health endpoint is exposed at `/api/health`.
 
 ## DSU grouping rule
 
@@ -108,7 +120,9 @@ A manual union endpoint is also present for authenticated users. The DSU logic i
 - Tracking data is marked as simulated in the data model. Do not describe the project as connected to physical RFID hardware.
 - A classification-event schema exists, but do not claim a trained image-classification model is integrated unless the inference code and model weights are added and tested.
 - The current Flask entrypoint uses debug mode for local development. Do not expose the development server publicly.
+- The current route queries are not consistently scoped to the authenticated user's hospital. Multi-hospital data isolation is a release blocker until it is enforced and tested across departments, batches, collection cycles, and related records.
 - Before a production deployment, add automated tests for authorization, tenant/hospital data isolation, DSU transitivity, invalid inputs, and database failure handling.
+- The seed script includes illustrative fixed scorecard examples and a benchmark-derived batch quantity constant. Keep these clearly labeled as synthetic until every underlying data source is documented and validated.
 - Review the DSU grouping endpoint's group-membership query with transitive test cases before relying on it for operational reporting.
 
 ## Further documentation

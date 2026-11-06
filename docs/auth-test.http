@@ -1,13 +1,17 @@
 ### Variables
 @baseUrl = http://127.0.0.1:5000
 
+# Use the per-role WASTELOOP_*_SEED_PASSWORD values configured locally in .env.
+# Replace the password placeholders below before sending requests.
+# Never commit actual credentials to this file.
+
 ### Admin Login
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
   "email": "admin@wasteloop.local",
-  "password": "ChangeMe123!"
+  "password": "REPLACE_WITH_LOCAL_ADMIN_SEED_PASSWORD"
 }
 
 ### Staff Login
@@ -16,7 +20,7 @@ Content-Type: application/json
 
 {
   "email": "staff@wasteloop.local",
-  "password": "ChangeMe123!"
+  "password": "REPLACE_WITH_LOCAL_STAFF_SEED_PASSWORD"
 }
 
 ### Handler Login
@@ -25,7 +29,7 @@ Content-Type: application/json
 
 {
   "email": "handler@wasteloop.local",
-  "password": "ChangeMe123!"
+  "password": "REPLACE_WITH_LOCAL_HANDLER_SEED_PASSWORD"
 }
 
 ### Auditor Login
@@ -34,24 +38,20 @@ Content-Type: application/json
 
 {
   "email": "auditor@wasteloop.local",
-  "password": "ChangeMe123!"
+  "password": "REPLACE_WITH_LOCAL_AUDITOR_SEED_PASSWORD"
 }
-
 
 ### Current User
 GET {{baseUrl}}/auth/me
 Authorization: Bearer YOUR_TOKEN_HERE
 
-
 ### Admin Protected Route - Correct Role
 GET {{baseUrl}}/api/test/admin
 Authorization: Bearer YOUR_ADMIN_TOKEN_HERE
 
-
 ### Admin Protected Route - Wrong Role
 GET {{baseUrl}}/api/test/admin
 Authorization: Bearer YOUR_STAFF_TOKEN_HERE
-
 
 ### Admin Protected Route - No Token
 GET {{baseUrl}}/api/test/admin

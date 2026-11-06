@@ -140,6 +140,15 @@ def get_scorecard_config():
 @require_role("admin")
 def update_scorecard_config():
     data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"error": "request body must be a JSON object."}), 400
+    allowed_fields = {"confidence", "layer_weights", "phi_thresholds"}
+    unexpected_fields = sorted(set(data) - allowed_fields)
+    if unexpected_fields:
+        return jsonify({
+            "error": "unsupported configuration fields",
+            "fields": unexpected_fields,
+        }), 400
     config = get_active_scorecard_config()
     if config is None:
         return jsonify({"error": "scorecard_configuration_not_initialized"}), 503
@@ -176,12 +185,19 @@ def update_scorecard_config():
             next_thresholds = {
                 key: float(value) for key, value in values.items()
             }
-            if any(value < 0 for value in next_thresholds.values()):
-                raise ScorecardInputError("phi_thresholds cannot contain negative values.")
-            if next_thresholds["formula_threshold"] >= next_thresholds["strong_threshold"]:
+            from math import isfinite
+            if any(not isfinite(value) for value in next_thresholds.values()):
+                raise ScorecardInputError("phi_thresholds must contain finite numbers.")
+            if not 0 <= next_thresholds["formula_threshold"] < next_thresholds["strong_threshold"] <= 10:
                 raise ScorecardInputError(
-                    "formula_threshold must be lower than strong_threshold."
+                    "thresholds must satisfy 0 <= formula_threshold < strong_threshold <= 10."
                 )
+            if not 0 <= next_thresholds["formula_base"] <= 1:
+                raise ScorecardInputError("formula_base must be between 0 and 1.")
+            if not 0 <= next_thresholds["formula_slope"] <= 1:
+                raise ScorecardInputError("formula_slope must be between 0 and 1.")
+            if not 0 <= next_thresholds["critical_multiplier"] <= 1:
+                raise ScorecardInputError("critical_multiplier must be between 0 and 1.")
     except (TypeError, ValueError, ScorecardInputError) as exc:
         return jsonify({"error": str(exc)}), 400
 
@@ -208,6 +224,8 @@ def create_scorecard_run():
         return error
 
     data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"error": "request body must be a JSON object."}), 400
     config = get_active_scorecard_config()
     if config is None:
         return jsonify({"error": "scorecard_configuration_not_initialized"}), 503

@@ -16,9 +16,17 @@ load_dotenv()
 
 app = Flask(__name__)
 
-app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL")
+database_url = os.getenv("DATABASE_URL")
+jwt_secret = os.getenv("JWT_SECRET_KEY")
+
+if not database_url:
+    raise RuntimeError("DATABASE_URL must be set in the repository-root .env file.")
+if not jwt_secret or len(jwt_secret) < 32:
+    raise RuntimeError("JWT_SECRET_KEY must be set to a random value of at least 32 characters.")
+
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY")
+app.config["JWT_SECRET_KEY"] = jwt_secret
 
 db.init_app(app)
 jwt.init_app(app)

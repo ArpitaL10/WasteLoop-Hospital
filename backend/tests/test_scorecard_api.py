@@ -192,6 +192,18 @@ def test_scorecard_runs_are_isolated_by_hospital(scorecard_app):
     )
     run_id = create.json["data"]["id"]
 
+    other_create = client.post(
+        "/scorecard/runs",
+        headers=headers_for(data["other_admin"]),
+        json=assessment_payload(),
+    )
+    assert other_create.status_code == 201
+    other_run_id = other_create.json["data"]["id"]
+
+    owner_list = client.get(
+        "/scorecard/runs",
+        headers=headers_for(data["auditor"]),
+    )
     foreign_list = client.get(
         "/scorecard/runs",
         headers=headers_for(data["other_admin"]),
@@ -201,8 +213,10 @@ def test_scorecard_runs_are_isolated_by_hospital(scorecard_app):
         headers=headers_for(data["other_admin"]),
     )
 
+    assert owner_list.status_code == 200
+    assert [item["id"] for item in owner_list.json["data"]] == [run_id]
     assert foreign_list.status_code == 200
-    assert foreign_list.json["data"] == []
+    assert [item["id"] for item in foreign_list.json["data"]] == [other_run_id]
     assert foreign_detail.status_code == 404
 
 
@@ -245,3 +259,20 @@ def test_get_scorecard_config_returns_approved_shared_formula_settings(scorecard
     assert response.json["data"]["layer_weights"] == {
         "L1": 0.15, "L2": 0.25, "L3": 0.35, "L4": 0.25
     }
+
+
+def test_client_cannot_claim_system_assisted_evidence(scorecard_app):
+    app, data = scorecard_app
+    client = app.test_client()
+    payload = assessment_payload()
+    payload["evidence"] = {
+        "T01": {"source": "system_assisted", "notes": "Client-supplied claim"}
+    }
+    response = client.post(
+        "/scorecard/runs",
+        headers=headers_for(data["auditor"]),
+        json=payload,
+    )
+    assert response.status_code == 400
+    assert "system_assisted evidence is disabled" in response.json["error"]
+    assert ScorecardRun.query.count() == 0

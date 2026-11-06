@@ -271,9 +271,10 @@ def create_scorecard_run():
             if not isinstance(item, dict):
                 raise ScorecardInputError(f"evidence.{code} must be an object.")
             source = item.get("source", "auditor_only")
-            if source not in {"auditor_only", "system_assisted"}:
+            if source != "auditor_only":
                 raise ScorecardInputError(
-                    f"evidence.{code}.source must be auditor_only or system_assisted."
+                    "system_assisted evidence is disabled until a verified server-side "
+                    "evidence integration exists; submit auditor_only evidence."
                 )
             notes = item.get("notes", "")
             if not isinstance(notes, str):

@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timedelta
 
 from werkzeug.security import generate_password_hash
@@ -271,6 +272,17 @@ def seed_realistic_batches():
         print("Required master data is missing.")
         return
 
+    # Skip departments without a configured collection cycle. Without this
+    # filter the generation loop could repeatedly select an ineligible
+    # department and never advance its created counter.
+    departments = [
+        department for department in departments
+        if any(cycle.department_id == department.id for cycle in cycles)
+    ]
+    if not departments:
+        print("No departments with collection cycles are available.")
+        return
+
     existing_codes = {
         batch.batch_code
         for batch in WasteBatch.query.all()
@@ -427,7 +439,7 @@ def seed_reference_data():
     return categories, layers, tests, config
 
 
-def seed_operational_data(categories):
+def seed_operational_data(categories, seed_passwords):
     hospital, _ = get_or_create(
         Hospital,
         {"code": "WLH-001"},
@@ -468,7 +480,7 @@ def seed_operational_data(categories):
     ]
 
     for name, email, role_name in user_data:
-        user = get_or_create(
+        user, _ = get_or_create(
             User,
             {"email": email},
             {
@@ -476,7 +488,7 @@ def seed_operational_data(categories):
                 "role_id": roles[role_name].id,
                 "name": name,
                 "email": email,
-                "password_hash": generate_password_hash("ChangeMe123!"),
+                "password_hash": generate_password_hash(seed_passwords[role_name]),
                 "is_active": True,
             },
         )
@@ -753,11 +765,29 @@ def seed_scorecard_data(tests, auditor):
 
 
 def main():
+    seed_roles = ("admin", "staff", "handler", "auditor")
+    seed_passwords = {
+        role: os.getenv(f"WASTELOOP_{role.upper()}_SEED_PASSWORD", "")
+        for role in seed_roles
+    }
+    invalid_roles = [
+        role for role, password in seed_passwords.items()
+        if len(password) < 16
+    ]
+    if invalid_roles:
+        raise RuntimeError(
+            "Set a unique WASTELOOP_<ROLE>_SEED_PASSWORD of at least "
+            "16 characters for every demo role in .env before seeding."
+        )
+
     with app.app_context():
         try:
             categories, layers, tests, config = seed_reference_data()
 
-            hospital, admin, auditor = seed_operational_data(categories)
+            hospital, admin, auditor = seed_operational_data(
+                categories,
+                seed_passwords
+            )
 
             seed_scorecard_data(tests, auditor)
 

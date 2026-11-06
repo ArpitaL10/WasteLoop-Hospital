@@ -3,7 +3,7 @@ from datetime import datetime
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required
 
-from auth import require_role
+from auth import get_current_user, require_role
 from extensions import db
 from models import (
     CollectionCycle,
@@ -24,6 +24,20 @@ batches_bp = Blueprint(
 )
 
 
+def _current_user_or_unauthorized():
+    user = get_current_user()
+    if user is None:
+        return None, (jsonify({"error": "user_not_found_or_inactive"}), 401)
+    return user, None
+
+
+def _batch_query_for_hospital(hospital_id):
+    return WasteBatch.query.join(
+        Department,
+        WasteBatch.department_id == Department.id
+    ).filter(Department.hospital_id == hospital_id)
+
+
 def batch_to_dict(batch):
     return {
         "id": batch.id,
@@ -42,7 +56,8 @@ def batch_to_dict(batch):
 @batches_bp.route("", methods=["POST"])
 @require_role("admin", "staff", "handler")
 def create_batch():
-    data = request.get_json() or {}
+    user = get_current_user()
+    data = request.get_json(silent=True) or {}
 
     department_id = data.get("department_id")
     category_id = data.get("category_id")
@@ -73,7 +88,10 @@ def create_batch():
             "error": "quantity must be greater than or equal to 0"
         }), 400
 
-    department = db.session.get(Department, department_id)
+    department = Department.query.filter_by(
+        id=department_id,
+        hospital_id=user.hospital_id
+    ).first()
 
     if not department:
         return jsonify({
@@ -87,27 +105,21 @@ def create_batch():
             "error": "category not found"
         }), 404
 
-    cycle = db.session.get(CollectionCycle, collection_cycle_id)
+    cycle = CollectionCycle.query.filter_by(
+        id=collection_cycle_id,
+        department_id=department.id
+    ).first()
 
     if not cycle:
         return jsonify({
-            "error": "collection cycle not found"
+            "error": "collection cycle not found for this department"
         }), 404
 
-    if cycle.department_id != department.id:
-        return jsonify({
-            "error": "collection cycle does not belong to the selected department"
-        }), 400
-
     batch_code = data.get("batch_code")
-
     if not batch_code:
         batch_code = f"WB-{datetime.utcnow().strftime('%Y%m%d%H%M%S%f')}"
 
-    existing = WasteBatch.query.filter_by(
-        batch_code=batch_code
-    ).first()
-
+    existing = WasteBatch.query.filter_by(batch_code=batch_code).first()
     if existing:
         return jsonify({
             "error": "batch_code already exists"
@@ -127,11 +139,8 @@ def create_batch():
     db.session.add(batch)
     db.session.flush()
 
-    # Every newly created batch starts as its own DSU representative.
     batch.group_representative_id = batch.id
-
-    # Immediately perform the automatic DSU union check.
-    maybe_union(batch)
+    maybe_union(batch, hospital_id=user.hospital_id)
 
     db.session.commit()
 
@@ -143,7 +152,11 @@ def create_batch():
 @batches_bp.route("", methods=["GET"])
 @jwt_required()
 def get_batches():
-    query = WasteBatch.query
+    user, error = _current_user_or_unauthorized()
+    if error:
+        return error
+
+    query = _batch_query_for_hospital(user.hospital_id)
 
     department_id = request.args.get("dept_id", type=int)
     category_id = request.args.get("category_id", type=int)
@@ -151,39 +164,34 @@ def get_batches():
     status = request.args.get("status")
 
     if department_id is not None:
-        query = query.filter(
-            WasteBatch.department_id == department_id
-        )
+        query = query.filter(WasteBatch.department_id == department_id)
 
     if category_id is not None:
-        query = query.filter(
-            WasteBatch.category_id == category_id
-        )
+        query = query.filter(WasteBatch.category_id == category_id)
 
     if cycle_id is not None:
-        query = query.filter(
-            WasteBatch.collection_cycle_id == cycle_id
-        )
+        query = query.filter(WasteBatch.collection_cycle_id == cycle_id)
 
     if status:
-        query = query.filter(
-            WasteBatch.status == status
-        )
+        query = query.filter(WasteBatch.status == status)
 
     batches = query.order_by(WasteBatch.id).all()
 
     return jsonify({
-        "data": [
-            batch_to_dict(batch)
-            for batch in batches
-        ]
+        "data": [batch_to_dict(batch) for batch in batches]
     }), 200
 
 
 @batches_bp.route("/<int:batch_id>", methods=["GET"])
 @jwt_required()
 def get_batch(batch_id):
-    batch = db.session.get(WasteBatch, batch_id)
+    user, error = _current_user_or_unauthorized()
+    if error:
+        return error
+
+    batch = _batch_query_for_hospital(user.hospital_id).filter(
+        WasteBatch.id == batch_id
+    ).first()
 
     if not batch:
         return jsonify({
@@ -198,14 +206,17 @@ def get_batch(batch_id):
 @batches_bp.route("/<int:batch_id>", methods=["PATCH"])
 @require_role("admin", "staff", "handler")
 def update_batch(batch_id):
-    batch = db.session.get(WasteBatch, batch_id)
+    user = get_current_user()
+    batch = _batch_query_for_hospital(user.hospital_id).filter(
+        WasteBatch.id == batch_id
+    ).first()
 
     if not batch:
         return jsonify({
             "error": "batch not found"
         }), 404
 
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
 
     if "quantity" in data:
         try:
@@ -238,7 +249,13 @@ def update_batch(batch_id):
 @batches_bp.route("/<int:batch_id>/timeline", methods=["GET"])
 @jwt_required()
 def get_batch_timeline(batch_id):
-    batch = db.session.get(WasteBatch, batch_id)
+    user, error = _current_user_or_unauthorized()
+    if error:
+        return error
+
+    batch = _batch_query_for_hospital(user.hospital_id).filter(
+        WasteBatch.id == batch_id
+    ).first()
 
     if not batch:
         return jsonify({
@@ -247,11 +264,8 @@ def get_batch_timeline(batch_id):
 
     events = []
 
-    for event in ClassificationEvent.query.filter_by(
-        batch_id=batch_id
-    ).all():
+    for event in ClassificationEvent.query.filter_by(batch_id=batch_id).all():
         timestamp = event.verified_at or event.created_at
-
         events.append({
             "type": "classification",
             "id": event.id,
@@ -265,9 +279,7 @@ def get_batch_timeline(batch_id):
             },
         })
 
-    for event in TrackingEvent.query.filter_by(
-        batch_id=batch_id
-    ).all():
+    for event in TrackingEvent.query.filter_by(batch_id=batch_id).all():
         events.append({
             "type": "tracking",
             "id": event.id,
@@ -281,9 +293,7 @@ def get_batch_timeline(batch_id):
             },
         })
 
-    for record in TreatmentRecord.query.filter_by(
-        batch_id=batch_id
-    ).all():
+    for record in TreatmentRecord.query.filter_by(batch_id=batch_id).all():
         events.append({
             "type": "treatment",
             "id": record.id,

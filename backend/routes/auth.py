@@ -6,6 +6,7 @@ from flask_jwt_extended import (
 )
 from werkzeug.security import check_password_hash
 
+from auth import get_current_user
 from extensions import db
 from models import User
 
@@ -54,11 +55,10 @@ def login():
 @auth_bp.route("/me", methods=["GET"])
 @jwt_required()
 def me():
-    user_id = get_jwt_identity()
-    user = db.session.get(User, int(user_id))
+    user = get_current_user()
 
-    if not user:
-        return jsonify({"error": "user not found"}), 404
+    if user is None:
+        return jsonify({"error": "user_not_found_or_inactive"}), 401
 
     return jsonify({
         "data": {

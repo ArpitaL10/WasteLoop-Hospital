@@ -129,9 +129,10 @@ A manual union endpoint is also present for authenticated users. The DSU logic i
 - Tracking data is marked as simulated in the data model. Do not describe the project as connected to physical RFID hardware.
 - A classification-event schema exists, but do not claim a trained image-classification model is integrated unless the inference code and model weights are added and tested.
 - Debug mode is disabled by default. Enable it only for isolated local development; never expose the Flask development server publicly.
-- The current route queries are not consistently scoped to the authenticated user's hospital. Multi-hospital data isolation is a release blocker until it is enforced and tested across departments, batches, collection cycles, and related records.
+- **Hospital data isolation (security branch):** Department, collection-cycle, batch, timeline, and DSU endpoints now derive hospital scope from the authenticated, active database user. Client-supplied hospital IDs cannot switch a user into another tenant. Cross-hospital batch reads, writes, cycle creation, and DSU unions are rejected. The integration suite exercises two hospitals and currently passes in CI (14 tests). Review [the security branch pull request](../../pull/2) before merging.
 - The revised seed script requires new per-role passwords for newly created demo users. Existing demo users in a database seeded with the old shared password are not automatically rotated by `get_or_create`; reset those accounts or recreate the local demo database before reusing it.
-- Before a production deployment, add automated tests for authorization, tenant/hospital data isolation, DSU transitivity, invalid inputs, and database failure handling.
+- Scorecard data is not yet tenant-owned in the schema: `ScorecardRun` currently has no `hospital_id`. Keep scorecard/report endpoints unavailable until ownership, queries, and tests are added for hospital scope.
+- Continue production-readiness tests for seed-account lifecycle, database failure handling, migration upgrades, and full end-to-end frontend/backend workflows.
 - The seed script includes illustrative fixed scorecard examples and a benchmark-derived batch quantity constant. Keep these clearly labeled as synthetic until every underlying data source is documented and validated.
 - Review the DSU grouping endpoint's group-membership query with transitive test cases before relying on it for operational reporting.
 

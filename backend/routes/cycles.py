@@ -1,7 +1,9 @@
+from datetime import datetime
+
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required
 
-from auth import require_role
+from auth import get_current_user, require_role
 from extensions import db
 from models import CollectionCycle, Department, WasteBatch
 
@@ -13,10 +15,30 @@ cycles_bp = Blueprint(
 )
 
 
+def _current_user_or_unauthorized():
+    user = get_current_user()
+    if user is None:
+        return None, (jsonify({"error": "user_not_found_or_inactive"}), 401)
+    return user, None
+
+
+def _cycle_query_for_hospital(hospital_id):
+    return CollectionCycle.query.join(
+        Department,
+        CollectionCycle.department_id == Department.id
+    ).filter(Department.hospital_id == hospital_id)
+
+
 @cycles_bp.route("", methods=["GET"])
 @jwt_required()
 def get_cycles():
-    cycles = CollectionCycle.query.order_by(CollectionCycle.id).all()
+    user, error = _current_user_or_unauthorized()
+    if error:
+        return error
+
+    cycles = _cycle_query_for_hospital(user.hospital_id).order_by(
+        CollectionCycle.id
+    ).all()
 
     return jsonify({
         "data": [
@@ -36,7 +58,8 @@ def get_cycles():
 @cycles_bp.route("", methods=["POST"])
 @require_role("admin")
 def create_cycle():
-    data = request.get_json() or {}
+    user = get_current_user()
+    data = request.get_json(silent=True) or {}
 
     department_id = data.get("department_id")
     name = data.get("name")
@@ -44,12 +67,15 @@ def create_cycle():
     end_time = data.get("end_time")
     status = data.get("status", "OPEN")
 
-    if not department_id or not name or not start_time or not end_time:
+    if department_id is None or not name or not start_time or not end_time:
         return jsonify({
             "error": "department_id, name, start_time and end_time are required"
         }), 400
 
-    department = db.session.get(Department, department_id)
+    department = Department.query.filter_by(
+        id=department_id,
+        hospital_id=user.hospital_id
+    ).first()
 
     if not department:
         return jsonify({
@@ -57,12 +83,9 @@ def create_cycle():
         }), 404
 
     try:
-        from datetime import datetime
-
         start = datetime.fromisoformat(start_time)
         end = datetime.fromisoformat(end_time)
-
-    except ValueError:
+    except (TypeError, ValueError):
         return jsonify({
             "error": "invalid datetime format"
         }), 400
@@ -73,7 +96,7 @@ def create_cycle():
         }), 400
 
     cycle = CollectionCycle(
-        department_id=department_id,
+        department_id=department.id,
         name=name,
         start_time=start,
         end_time=end,
@@ -98,15 +121,25 @@ def create_cycle():
 @cycles_bp.route("/<int:cycle_id>", methods=["GET"])
 @jwt_required()
 def get_cycle(cycle_id):
-    cycle = db.session.get(CollectionCycle, cycle_id)
+    user, error = _current_user_or_unauthorized()
+    if error:
+        return error
+
+    cycle = _cycle_query_for_hospital(user.hospital_id).filter(
+        CollectionCycle.id == cycle_id
+    ).first()
 
     if not cycle:
         return jsonify({
             "error": "cycle not found"
         }), 404
 
-    batches = WasteBatch.query.filter_by(
-        collection_cycle_id=cycle.id
+    batches = WasteBatch.query.join(
+        Department,
+        WasteBatch.department_id == Department.id
+    ).filter(
+        WasteBatch.collection_cycle_id == cycle.id,
+        Department.hospital_id == user.hospital_id,
     ).order_by(WasteBatch.id).all()
 
     return jsonify({

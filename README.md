@@ -1,0 +1,121 @@
+# WasteLoop Hospital
+### AI-Assisted Biomedical Waste Tracking and Circular Healthcare Operations
+
+WasteLoop Hospital is a software project for managing biomedical-waste workflows across hospital departments. The current repository contains a Flask backend, PostgreSQL data models, authenticated REST endpoints, and a Disjoint Set Union (DSU) grouping workflow. Sensor/RFID inputs are simulated; no custom hardware is required.
+
+> **Project status:** Backend foundation and API workflows are present. Computer-vision inference, frontend integration, deployment, and end-to-end validation should be treated as in progress until verified in the application.
+
+## What is implemented in this repository
+
+- **Authentication and roles:** JWT-protected routes and role-based access for administrative, staff, and handler operations.
+- **Hospital structure:** Models for hospitals, users, roles, and departments.
+- **Collection operations:** Collection cycles and waste batches, with validation for required fields, non-negative quantities, and department/cycle consistency.
+- **Waste traceability:** Data models for classification events, tracking events, treatment records, risk findings, and prediction records.
+- **DSU grouping:** A union-find service with representative lookup, path compression, grouping, and automatic union checks for batches sharing a department, waste category, and collection cycle.
+- **API contract:** See [docs/api-contract.md](docs/api-contract.md).
+- **Engineering decisions:** See [docs/decisions.md](docs/decisions.md).
+
+## Technology
+
+- Python and Flask
+- Flask-JWT-Extended
+- Flask-SQLAlchemy and Flask-Migrate
+- PostgreSQL
+- Docker Compose
+
+## Repository structure
+
+```text
+.
+├── backend/
+│   ├── app.py
+│   ├── auth.py
+│   ├── extensions.py
+│   ├── models.py
+│   ├── routes/
+│   ├── services/
+│   ├── migrations/
+│   └── requirements.txt
+├── docs/
+│   ├── api-contract.md
+│   ├── auth-test.http
+│   └── decisions.md
+├── frontend/
+├── docker-compose.yml
+├── .env.example
+└── .gitignore
+```
+
+## Local setup
+
+### 1. Configure environment
+
+Create a local `.env` file from the supplied template:
+
+```bash
+cp .env.example .env
+```
+
+Set the database URL and a strong JWT secret in `.env`. Do not commit real credentials.
+
+### 2. Start PostgreSQL
+
+From the repository root:
+
+```bash
+docker compose up -d
+```
+
+### 3. Install backend dependencies
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`.
+
+### 4. Run database migrations
+
+Use the Flask application configured in this repository. Initialize migrations only if the migrations directory does not already exist; otherwise apply the committed migrations:
+
+```bash
+flask --app app db upgrade
+```
+
+### 5. Run the backend
+
+```bash
+python app.py
+```
+
+The backend's root endpoint should return a simple running message. The health endpoint is exposed at `/api/health`.
+
+## DSU grouping rule
+
+A newly created batch is eligible for automatic grouping with existing batches when all three fields match:
+
+1. `department_id`
+2. `category_id`
+3. `collection_cycle_id`
+
+A manual union endpoint is also present for authenticated users. The DSU logic is intended to reduce repeated group lookups for related waste batches; it does not replace regulatory segregation or treatment rules.
+
+## Important engineering notes
+
+- Tracking data is marked as simulated in the data model. Do not describe the project as connected to physical RFID hardware.
+- A classification-event schema exists, but do not claim a trained image-classification model is integrated unless the inference code and model weights are added and tested.
+- The current Flask entrypoint uses debug mode for local development. Do not expose the development server publicly.
+- Before a production deployment, add automated tests for authorization, tenant/hospital data isolation, DSU transitivity, invalid inputs, and database failure handling.
+- Review the DSU grouping endpoint's group-membership query with transitive test cases before relying on it for operational reporting.
+
+## Further documentation
+
+- [API contract](docs/api-contract.md)
+- [Architecture and implementation decisions](docs/decisions.md)
+- [Authentication request examples](docs/auth-test.http)
+
+---
+Built as an academic software engineering project exploring traceable biomedical-waste workflows and circular healthcare operations.

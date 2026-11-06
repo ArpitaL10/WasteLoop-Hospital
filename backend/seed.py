@@ -272,6 +272,17 @@ def seed_realistic_batches():
         print("Required master data is missing.")
         return
 
+    # Skip departments without a configured collection cycle. Without this
+    # filter the generation loop could repeatedly select an ineligible
+    # department and never advance its created counter.
+    departments = [
+        department for department in departments
+        if any(cycle.department_id == department.id for cycle in cycles)
+    ]
+    if not departments:
+        print("No departments with collection cycles are available.")
+        return
+
     existing_codes = {
         batch.batch_code
         for batch in WasteBatch.query.all()
@@ -469,7 +480,7 @@ def seed_operational_data(categories, seed_passwords):
     ]
 
     for name, email, role_name in user_data:
-        user = get_or_create(
+        user, _ = get_or_create(
             User,
             {"email": email},
             {

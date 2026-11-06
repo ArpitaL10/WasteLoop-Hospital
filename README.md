@@ -97,7 +97,16 @@ python seed.py
 
 Seeded records and scorecard values are illustrative demonstration data, not measured hospital observations. The batch generator also contains a benchmark constant that requires source attribution or replacement before any real-world interpretation.
 
-### 6. Run the backend
+### 6. Run backend tests
+
+From the `backend/` directory:
+
+```bash
+pip install -r requirements-dev.txt
+pytest -q
+```
+
+### 7. Run the backend
 
 ```bash
 python app.py

@@ -247,3 +247,20 @@ def test_admin_can_version_scorecard_configuration(scorecard_app):
     previous = ScorecardConfig.query.filter_by(is_active=False).all()
     assert len(previous) == 1
     assert previous[0].confidence == pytest.approx(0.5)
+
+
+def test_client_cannot_claim_system_assisted_evidence(scorecard_app):
+    app, data = scorecard_app
+    client = app.test_client()
+    payload = assessment_payload()
+    payload["evidence"] = {
+        "T01": {"source": "system_assisted", "notes": "Client-supplied claim"}
+    }
+    response = client.post(
+        "/scorecard/runs",
+        headers=headers_for(data["auditor"]),
+        json=payload,
+    )
+    assert response.status_code == 400
+    assert "system_assisted evidence is disabled" in response.json["error"]
+    assert ScorecardRun.query.count() == 0

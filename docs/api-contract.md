@@ -395,7 +395,7 @@ Creating a run requires an \`admin\` or \`auditor\` token. A run records its hos
 8. **Capacity survival:** \`capacity_survival = (10 − PRUTL) / 10\`.
 9. **Unified Systemic Resilience Index (USRI):** \`USRI = PASSIONIT × capacity_survival × SII\`.
 
-The calculation service validates all 18 test scores, all nine PASSIONIT dimensions, all five PRUTL dimensions, the confidence range and layer weights. Scores and confidence must be finite values in their allowed ranges. It does not substitute the playbook's printed sample outputs for calculated values.
+The calculation service validates all 18 test scores, all nine PASSIONIT dimensions, all five PRUTL dimensions, the confidence range and layer weights. Scores and confidence must be finite values in their allowed ranges. The approved framework configuration is centrally managed rather than writable by a hospital administrator. It does not substitute the playbook's printed sample outputs for calculated values.
 
 ## POST \`/scorecard/runs\`
 
@@ -440,7 +440,7 @@ Example request shape (all 18 test codes and all macro dimensions are required):
 
 If \`confidence\` is omitted, the active configured confidence is used. Evidence entries may be supplied for each test; omitted entries are stored as \`auditor_only\` with no notes. Use \`system_assisted\` only when the evidence actually comes from a verified automated source.
 
-The API calculates the metrics server-side, saves one completed run, and returns its run ID, hospital/assessor ownership, raw and adjusted T01–T18 scores, layer scores, BSI, Φ, SII, PASSIONIT, PRUTL, capacity survival and USRI. The run also stores the configuration snapshot used so later configuration changes do not rewrite past assessments.
+The API calculates the metrics server-side, saves one completed run, and returns its run ID, hospital/assessor ownership, raw and adjusted T01–T18 scores, layer scores, BSI, Φ, SII, PASSIONIT, PRUTL, capacity survival and USRI. The run also stores the configuration snapshot used so a later centrally approved configuration change does not rewrite past assessments.
 
 The playbook's example inputs produce approximately BSI 1.43594, Φ 0.1045, SII 0.15006 and USRI 0.15606 when the written formulas are applied. The printed sample output values in the supplied playbook differ from these formula-derived results; this implementation follows the **written formulas**.
 

@@ -1,9 +1,23 @@
-from models import WasteBatch
+from models import Department, WasteBatch
 from extensions import db
 
 
-def find_representative(batch_id):
-    batch = db.session.get(WasteBatch, batch_id)
+def _batch_query(hospital_id=None):
+    query = WasteBatch.query
+
+    if hospital_id is not None:
+        query = query.join(
+            Department,
+            WasteBatch.department_id == Department.id
+        ).filter(Department.hospital_id == hospital_id)
+
+    return query
+
+
+def find_representative(batch_id, hospital_id=None):
+    batch = _batch_query(hospital_id).filter(
+        WasteBatch.id == batch_id
+    ).first()
 
     if batch is None:
         return None
@@ -19,9 +33,12 @@ def find_representative(batch_id):
     while current.group_representative_id != current.id:
         path.append(current)
 
-        representative = db.session.get(WasteBatch, current.group_representative_id)
+        representative = _batch_query(hospital_id).filter(
+            WasteBatch.id == current.group_representative_id
+        ).first()
 
         if representative is None:
+            # A missing or out-of-tenant parent must not be followed.
             current.group_representative_id = current.id
             break
 
@@ -38,9 +55,9 @@ def find_representative(batch_id):
     return root_id
 
 
-def union(batch_id_a, batch_id_b):
-    root_a = find_representative(batch_id_a)
-    root_b = find_representative(batch_id_b)
+def union(batch_id_a, batch_id_b, hospital_id=None):
+    root_a = find_representative(batch_id_a, hospital_id=hospital_id)
+    root_b = find_representative(batch_id_b, hospital_id=hospital_id)
 
     if root_a is None or root_b is None:
         return None
@@ -48,8 +65,15 @@ def union(batch_id_a, batch_id_b):
     if root_a == root_b:
         return root_a
 
-    root_a_batch = db.session.get(WasteBatch, root_a)
-    root_b_batch = db.session.get(WasteBatch, root_b)
+    root_a_batch = _batch_query(hospital_id).filter(
+        WasteBatch.id == root_a
+    ).first()
+    root_b_batch = _batch_query(hospital_id).filter(
+        WasteBatch.id == root_b
+    ).first()
+
+    if root_a_batch is None or root_b_batch is None:
+        return None
 
     if root_a_batch.id < root_b_batch.id:
         winner = root_a_batch
@@ -59,7 +83,6 @@ def union(batch_id_a, batch_id_b):
         loser = root_a_batch
 
     loser.group_representative_id = winner.id
-
     db.session.commit()
 
     return winner.id
@@ -97,14 +120,9 @@ def maybe_union(new_batch):
     return root_id
 
 
-def get_group(batch_id):
-    """Return every member of a DSU set, including indirect descendants.
-
-    Parent pointers can form chains after multiple unions. Traverse the
-    reverse parent edges rather than selecting only direct children of the
-    representative.
-    """
-    root_id = find_representative(batch_id)
+def get_group(batch_id, hospital_id=None):
+    """Return every member of a DSU set, restricted to one hospital if given."""
+    root_id = find_representative(batch_id, hospital_id=hospital_id)
 
     if root_id is None:
         return []
@@ -113,7 +131,7 @@ def get_group(batch_id):
     frontier = [root_id]
 
     while frontier:
-        children = WasteBatch.query.filter(
+        children = _batch_query(hospital_id).filter(
             WasteBatch.group_representative_id.in_(frontier),
             WasteBatch.id.notin_(group_ids),
         ).all()
@@ -121,18 +139,17 @@ def get_group(batch_id):
         frontier = [batch.id for batch in children]
         group_ids.update(frontier)
 
-    return WasteBatch.query.filter(
+    return _batch_query(hospital_id).filter(
         WasteBatch.id.in_(group_ids)
     ).order_by(WasteBatch.id).all()
 
 
-def get_all_groups():
-    batches = WasteBatch.query.order_by(WasteBatch.id).all()
-
+def get_all_groups(hospital_id=None):
+    batches = _batch_query(hospital_id).order_by(WasteBatch.id).all()
     groups = {}
 
     for batch in batches:
-        root_id = find_representative(batch.id)
+        root_id = find_representative(batch.id, hospital_id=hospital_id)
 
         if root_id is None:
             continue

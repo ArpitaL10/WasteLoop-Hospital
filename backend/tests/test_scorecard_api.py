@@ -129,7 +129,6 @@ def headers_for(user):
 def assessment_payload():
     return {
         "assessment_label": "Q1 2027 audit",
-        "confidence": 0.5,
         "test_scores": {
             "T01": 3.0, "T02": 2.5, "T03": 4.0, "T04": 2.0, "T05": 3.5,
             "T06": 2.0, "T07": 3.5, "T08": 3.0, "T09": 4.0,
@@ -275,4 +274,19 @@ def test_client_cannot_claim_system_assisted_evidence(scorecard_app):
     )
     assert response.status_code == 400
     assert "system_assisted evidence is disabled" in response.json["error"]
+    assert ScorecardRun.query.count() == 0
+
+
+def test_client_cannot_override_approved_confidence(scorecard_app):
+    app, data = scorecard_app
+    client = app.test_client()
+    payload = assessment_payload()
+    payload["confidence"] = 1.0
+    response = client.post(
+        "/scorecard/runs",
+        headers=headers_for(data["auditor"]),
+        json=payload,
+    )
+    assert response.status_code == 400
+    assert "confidence is controlled by the approved scorecard configuration" in response.json["error"]
     assert ScorecardRun.query.count() == 0

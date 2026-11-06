@@ -7,7 +7,6 @@ from auth import get_current_user, require_role
 from extensions import db
 from models import (
     PassionitPrutlResult,
-    ScorecardConfig,
     ScorecardLayer,
     ScorecardRun,
     ScorecardTest,
@@ -20,7 +19,6 @@ from services.scorecard_service import (
     ScorecardInputError,
     calculate_scorecard,
     get_active_scorecard_config,
-    validate_score_map,
 )
 
 
@@ -134,86 +132,6 @@ def get_scorecard_config():
         return jsonify({"error": "scorecard_configuration_not_initialized"}), 503
 
     return jsonify({"data": _config_payload(config)}), 200
-
-
-@scorecard_bp.patch("/config")
-@require_role("admin")
-def update_scorecard_config():
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        return jsonify({"error": "request body must be a JSON object."}), 400
-    allowed_fields = {"confidence", "layer_weights", "phi_thresholds"}
-    unexpected_fields = sorted(set(data) - allowed_fields)
-    if unexpected_fields:
-        return jsonify({
-            "error": "unsupported configuration fields",
-            "fields": unexpected_fields,
-        }), 400
-    config = get_active_scorecard_config()
-    if config is None:
-        return jsonify({"error": "scorecard_configuration_not_initialized"}), 503
-
-    try:
-        next_confidence = config.confidence
-        if "confidence" in data:
-            next_confidence = float(data["confidence"])
-            if not 0.0 <= next_confidence <= 1.0:
-                raise ScorecardInputError("confidence must be between 0 and 1.")
-
-        next_weights = config.layer_weights
-        if "layer_weights" in data:
-            next_weights = validate_score_map(
-                data["layer_weights"], tuple(LAYER_TESTS), "layer_weights"
-            )
-            if abs(sum(next_weights.values()) - 1.0) > 1e-9:
-                raise ScorecardInputError("layer_weights must sum to 1.")
-
-        next_thresholds = config.phi_thresholds
-        if "phi_thresholds" in data:
-            values = data["phi_thresholds"]
-            required = {
-                "strong_threshold",
-                "formula_threshold",
-                "formula_base",
-                "formula_slope",
-                "critical_multiplier",
-            }
-            if not isinstance(values, dict) or set(values) != required:
-                raise ScorecardInputError(
-                    "phi_thresholds must contain exactly the five configured formula parameters."
-                )
-            next_thresholds = {
-                key: float(value) for key, value in values.items()
-            }
-            from math import isfinite
-            if any(not isfinite(value) for value in next_thresholds.values()):
-                raise ScorecardInputError("phi_thresholds must contain finite numbers.")
-            if not 0 <= next_thresholds["formula_threshold"] < next_thresholds["strong_threshold"] <= 10:
-                raise ScorecardInputError(
-                    "thresholds must satisfy 0 <= formula_threshold < strong_threshold <= 10."
-                )
-            if not 0 <= next_thresholds["formula_base"] <= 1:
-                raise ScorecardInputError("formula_base must be between 0 and 1.")
-            if not 0 <= next_thresholds["formula_slope"] <= 1:
-                raise ScorecardInputError("formula_slope must be between 0 and 1.")
-            if not 0 <= next_thresholds["critical_multiplier"] <= 1:
-                raise ScorecardInputError("critical_multiplier must be between 0 and 1.")
-    except (TypeError, ValueError, ScorecardInputError) as exc:
-        return jsonify({"error": str(exc)}), 400
-
-    # Preserve old configuration values as the source of previous runs.
-    config.is_active = False
-    updated = ScorecardConfig(
-        confidence=next_confidence,
-        critical_tests=config.critical_tests,
-        phi_thresholds=next_thresholds,
-        layer_weights=next_weights,
-        is_active=True,
-    )
-    db.session.add(updated)
-    db.session.commit()
-
-    return jsonify({"data": _config_payload(updated)}), 200
 
 
 @scorecard_bp.post("/runs")

@@ -1,9 +1,9 @@
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required
 
-from auth import require_role
+from auth import get_current_user, require_role
 from extensions import db
-from models import Department, Hospital
+from models import Department
 
 
 departments_bp = Blueprint(
@@ -13,10 +13,23 @@ departments_bp = Blueprint(
 )
 
 
+def _current_user_or_unauthorized():
+    user = get_current_user()
+    if user is None:
+        return None, (jsonify({"error": "user_not_found_or_inactive"}), 401)
+    return user, None
+
+
 @departments_bp.route("", methods=["GET"])
 @jwt_required()
 def get_departments():
-    departments = Department.query.order_by(Department.id).all()
+    user, error = _current_user_or_unauthorized()
+    if error:
+        return error
+
+    departments = Department.query.filter_by(
+        hospital_id=user.hospital_id
+    ).order_by(Department.id).all()
 
     return jsonify({
         "data": [
@@ -35,27 +48,29 @@ def get_departments():
 @departments_bp.route("", methods=["POST"])
 @require_role("admin")
 def create_department():
-    data = request.get_json() or {}
+    user = get_current_user()
+    data = request.get_json(silent=True) or {}
 
-    hospital_id = data.get("hospital_id")
+    # Retain compatibility with clients that send hospital_id, but never
+    # allow that field to select another tenant.
+    requested_hospital_id = data.get("hospital_id")
+    if (
+        requested_hospital_id is not None
+        and str(requested_hospital_id) != str(user.hospital_id)
+    ):
+        return jsonify({"error": "forbidden_hospital_scope"}), 403
+
     name = data.get("name")
     code = data.get("code")
     description = data.get("description")
 
-    if not hospital_id or not name or not code:
+    if not name or not code:
         return jsonify({
-            "error": "hospital_id, name and code are required"
+            "error": "name and code are required"
         }), 400
 
-    hospital = db.session.get(Hospital, hospital_id)
-
-    if not hospital:
-        return jsonify({
-            "error": "hospital not found"
-        }), 404
-
     existing = Department.query.filter_by(
-        hospital_id=hospital_id,
+        hospital_id=user.hospital_id,
         code=code
     ).first()
 
@@ -65,7 +80,7 @@ def create_department():
         }), 409
 
     department = Department(
-        hospital_id=hospital_id,
+        hospital_id=user.hospital_id,
         name=name,
         code=code,
         description=description,
@@ -88,14 +103,18 @@ def create_department():
 @departments_bp.route("/<int:department_id>", methods=["PATCH"])
 @require_role("admin")
 def update_department(department_id):
-    department = db.session.get(Department, department_id)
+    user = get_current_user()
+    department = Department.query.filter_by(
+        id=department_id,
+        hospital_id=user.hospital_id
+    ).first()
 
     if not department:
         return jsonify({
             "error": "department not found"
         }), 404
 
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
 
     if "name" in data:
         department.name = data["name"]
@@ -105,7 +124,7 @@ def update_department(department_id):
 
     if "code" in data:
         existing = Department.query.filter(
-            Department.hospital_id == department.hospital_id,
+            Department.hospital_id == user.hospital_id,
             Department.code == data["code"],
             Department.id != department.id,
         ).first()

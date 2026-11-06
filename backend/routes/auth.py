@@ -14,7 +14,7 @@ auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
 @auth_bp.route("/login", methods=["POST"])
 def login():
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
 
     email = data.get("email")
     password = data.get("password")
@@ -55,7 +55,6 @@ def login():
 @jwt_required()
 def me():
     user_id = get_jwt_identity()
-
     user = db.session.get(User, int(user_id))
 
     if not user:

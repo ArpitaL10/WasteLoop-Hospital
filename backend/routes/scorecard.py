@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required
 
@@ -14,8 +12,6 @@ from models import (
 )
 from services.scorecard_service import (
     LAYER_TESTS,
-    PASSIONIT_DIMENSIONS,
-    PRUTL_DIMENSIONS,
     ScorecardInputError,
     calculate_scorecard,
     get_active_scorecard_config,

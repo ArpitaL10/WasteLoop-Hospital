@@ -488,10 +488,26 @@ class ScorecardRun(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
 
+    # Nullable for legacy illustrative records created before tenant isolation.
+    # New assessment runs must always receive a hospital_id.
+    hospital_id = db.Column(
+        db.Integer,
+        db.ForeignKey("hospitals.id"),
+        nullable=True,
+        index=True
+    )
+    assessed_by_user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id"),
+        nullable=True
+    )
+    assessment_label = db.Column(db.String(150))
+    calculation_snapshot = db.Column(db.JSON)
+
     data_source = db.Column(
         db.String(30),
         nullable=False,
-        default="live_assessment"
+        default="manual_assessment"
     )
 
     status = db.Column(
@@ -559,6 +575,7 @@ class ScorecardTestResult(db.Model):
         db.Float,
         nullable=True
     )
+    adjusted_score = db.Column(db.Float, nullable=True)
 
     evidence_notes = db.Column(db.Text)
 

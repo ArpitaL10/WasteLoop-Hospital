@@ -20,9 +20,6 @@ from models import (
     Prediction,
     ScorecardLayer,
     ScorecardTest,
-    ScorecardRun,
-    ScorecardTestResult,
-    PassionitPrutlResult,
     ScorecardConfig,
 )
 
@@ -100,7 +97,6 @@ TESTS = [
         "dimension": "Execution Alignment",
         "definition": "Checks whether waste segregation is treated as an essential patient and worker safety function rather than only a legal burden.",
         "corrective_action": "Re-anchor board-level vetoes; link administrative funding directly to waste safety achievements.",
-        "score": 3.0,
     },
     {
         "test_code": "T02",
@@ -109,7 +105,6 @@ TESTS = [
         "dimension": "Verification Sifting",
         "definition": "Checks whether reported compliance reflects the systemic reality of waste segregation.",
         "corrective_action": "Strip away self-reported metrics; deploy automated weight sensors across all waste bins.",
-        "score": 2.5,
     },
     {
         "test_code": "T03",
@@ -118,7 +113,6 @@ TESTS = [
         "dimension": "Adaptability Flow",
         "definition": "Checks whether segregation rules remain consistent during changing operating conditions and high-occupancy periods.",
         "corrective_action": "Install continuous video monitoring over waste disposal collection areas.",
-        "score": 4.0,
     },
     {
         "test_code": "T04",
@@ -127,7 +121,6 @@ TESTS = [
         "dimension": "Data Flow Integrity",
         "definition": "Checks the integrity and continuity of waste manifests and tracking records.",
         "corrective_action": "Replace all manual manifest books with an immutable blockchain-based digital ledger.",
-        "score": 2.0,
     },
     {
         "test_code": "T05",
@@ -136,7 +129,6 @@ TESTS = [
         "dimension": "Verification Validation",
         "definition": "Checks whether trust in the system is supported by verifiable waste-handling records and safe labeling.",
         "corrective_action": "Launch open tracking portals allowing sanitary workers and inspectors to verify waste logs.",
-        "score": 3.5,
     },
     {
         "test_code": "T06",
@@ -145,7 +137,6 @@ TESTS = [
         "dimension": "Human Suffering Monitor",
         "definition": "Checks whether sanitation workers have adequate training, tools and agency when handling biomedical waste.",
         "corrective_action": "Decentralize ward management; give sanitation workers direct veto power to reject unsegregated bins.",
-        "score": 2.0,
     },
     {
         "test_code": "T07",
@@ -154,7 +145,6 @@ TESTS = [
         "dimension": "Synchronization Equity",
         "definition": "Checks whether responsibility for waste-handling performance is matched by adequate containment resources.",
         "corrective_action": "Mandate a balanced internal resource model that funds step-by-step containment equipment across all wards.",
-        "score": 3.5,
     },
     {
         "test_code": "T08",
@@ -163,7 +153,6 @@ TESTS = [
         "dimension": "Cognition Isolation",
         "definition": "Checks whether management decisions are disconnected from ground-level waste handling realities.",
         "corrective_action": "Force management to complete unannounced midnight waste-room audits without handlers.",
-        "score": 3.0,
     },
     {
         "test_code": "T09",
@@ -172,7 +161,6 @@ TESTS = [
         "dimension": "Integrity / Metric Capture",
         "definition": "Checks whether procurement incentives prioritize cheap inputs over reliable waste containment.",
         "corrective_action": "Sever supply-chain bonuses from pure cost targets; mandate minimum durability floors.",
-        "score": 4.0,
     },
     {
         "test_code": "T10",
@@ -181,7 +169,6 @@ TESTS = [
         "dimension": "Integrity / Open Feedback",
         "definition": "Checks whether frontline staff can report segregation failures and needle-stick risks without being ignored or penalized.",
         "corrective_action": "Establish an anonymous internal reporting loop for waste containment risks.",
-        "score": 2.5,
     },
     {
         "test_code": "T11",
@@ -190,7 +177,6 @@ TESTS = [
         "dimension": "Structural Capacity",
         "definition": "Checks whether waste rules are enforced through supportive infrastructure rather than disciplinary pressure alone.",
         "corrective_action": "Shift from a punitive model to setting up automated scanning technology at the waste origin point.",
-        "score": 5.0,
     },
     {
         "test_code": "T12",
@@ -199,7 +185,6 @@ TESTS = [
         "dimension": "System Synthesis",
         "definition": "Checks whether departments use compatible waste classification and sorting rules.",
         "corrective_action": "Standardize a unified, machine-readable waste classification template across all departments.",
-        "score": 4.5,
     },
     {
         "test_code": "T13",
@@ -208,7 +193,6 @@ TESTS = [
         "dimension": "Talent Retention / Hype",
         "definition": "Checks whether visible environmental campaigns are matched by sustained investment in daily waste safety.",
         "corrective_action": "Shift budgets from superficial marketing to funding premium safety equipment for waste handlers.",
-        "score": 3.0,
     },
     {
         "test_code": "T14",
@@ -217,7 +201,6 @@ TESTS = [
         "dimension": "Survival Runway",
         "definition": "Checks whether severe resource bottlenecks can cause waste accumulation when financial or contractor disruptions occur.",
         "corrective_action": "[CRITICAL] Set up an on-site, low-cost off-grid compact shredder and autoclave array.",
-        "score": 3.0,
     },
     {
         "test_code": "T15",
@@ -226,7 +209,6 @@ TESTS = [
         "dimension": "Talent Retention / Quality",
         "definition": "Checks structural decay and the effect of high turnover of untrained waste-handling labor on quality.",
         "corrective_action": "[CRITICAL] End the reliance on temporary contract handlers; establish a permanent, well-trained team.",
-        "score": 2.0,
     },
     {
         "test_code": "T16",
@@ -235,7 +217,6 @@ TESTS = [
         "dimension": "Entrapment Matrix",
         "definition": "Checks systemic dependency and entrapment caused by dependence on a single commercial waste disposal pathway.",
         "corrective_action": "[CRITICAL] Set up on-site circular recycling lines to turn non-hazardous plastics into clean flakes.",
-        "score": 2.5,
     },
     {
         "test_code": "T17",
@@ -244,7 +225,6 @@ TESTS = [
         "dimension": "Dharma / Innovation",
         "definition": "Checks whether modern tracking technology is combined with zero-waste and circular goals.",
         "corrective_action": "Integrate automated AI cameras directly above waste bins to identify materials before they fall.",
-        "score": 3.5,
     },
     {
         "test_code": "T18",
@@ -253,15 +233,9 @@ TESTS = [
         "dimension": "Root Purpose / Harmony",
         "definition": "Checks whether the waste system protects community sanitation and long-term public health through integrated circular design.",
         "corrective_action": "Redesign the entire asset path to transition the facility into a certified zero-waste circular hub.",
-        "score": 2.0,
     },
 ]
 
-
-SAMPLE_SCORES = {
-    item["test_code"]: item["score"]
-    for item in TESTS
-}
 
 def seed_realistic_batches():
     departments = Department.query.order_by(Department.id).all()
@@ -706,63 +680,6 @@ def seed_operational_data(categories, seed_passwords):
     return hospital, admin, auditor
 
 
-def seed_scorecard_data(tests, auditor):
-    run = ScorecardRun.query.filter_by(
-        data_source="illustrative"
-    ).first()
-
-    if run:
-        return run
-
-    confidence = 0.5
-
-    run = ScorecardRun(
-        data_source="illustrative",
-        status="COMPLETED",
-        confidence=confidence,
-    )
-
-    db.session.add(run)
-    db.session.flush()
-
-    for test_code, raw_score in SAMPLE_SCORES.items():
-        test = tests[test_code]
-
-        result = ScorecardTestResult(
-            run_id=run.id,
-            test_id=test.id,
-            evidence_source="auditor_only",
-            suggested_score=None,
-            score=raw_score,
-            evidence_notes="Illustrative reference score from the supplied SVT-18 scorecard.",
-        )
-
-        db.session.add(result)
-
-    passionit = 5.78
-    prutl = 8.20
-    sii = 0.36
-    capacity_survival = (10.0 - prutl) / 10.0
-    usri = passionit * capacity_survival * sii
-
-    run.bsi = 1.58
-    run.sii = sii
-    run.passionit = passionit
-    run.prutl = prutl
-    run.usri = round(usri, 3)
-
-    db.session.add(
-        PassionitPrutlResult(
-            run_id=run.id,
-            passionit_score=passionit,
-            prutl_score=prutl,
-            capacity_survival=capacity_survival,
-            usri=round(usri, 3),
-        )
-    )
-
-    return run
-
 
 def main():
     seed_roles = ("admin", "staff", "handler", "auditor")
@@ -789,8 +706,6 @@ def main():
                 seed_passwords
             )
 
-            seed_scorecard_data(tests, auditor)
-
             seed_realistic_batches()
 
             db.session.commit()
@@ -811,7 +726,7 @@ def main():
             print(f"Treatments       : {TreatmentRecord.query.count()}")
             print(f"Risk findings    : {RiskFinding.query.count()}")
             print(f"Predictions      : {Prediction.query.count()}")
-            print(f"Scorecard runs   : {ScorecardRun.query.count()}")
+            print("Scorecard runs   : 0 new demo runs created (submit an assessment via API)")
             print()
             print("Seed is safe to run again.")
             print("Existing reference/demo records will not be duplicated.")

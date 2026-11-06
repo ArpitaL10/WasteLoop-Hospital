@@ -3,7 +3,7 @@
 
 WasteLoop Hospital is a software project for managing biomedical-waste workflows across hospital departments. The current repository contains a Flask backend, PostgreSQL data models, authenticated REST endpoints, and a Disjoint Set Union (DSU) grouping workflow. Sensor/RFID inputs are simulated; no custom hardware is required.
 
-> **Project status:** Backend foundation and API workflows are present. Computer-vision inference, frontend integration, deployment, and end-to-end validation should be treated as in progress until verified in the application.
+> **Project status:** Core backend workflows, hospital-level API isolation, DSU grouping, and a formula-driven SVT-18 scorecard API are implemented and covered by backend tests. Computer-vision inference, frontend integration, deployment, and end-to-end validation remain in progress.
 
 ## What is implemented in this repository
 
@@ -12,6 +12,7 @@ WasteLoop Hospital is a software project for managing biomedical-waste workflows
 - **Collection operations:** Collection cycles and waste batches, with validation for required fields, non-negative quantities, and department/cycle consistency.
 - **Waste traceability:** Data models for classification events, tracking events, treatment records, risk findings, and prediction records.
 - **DSU grouping:** A union-find service with representative lookup, path compression, grouping, and automatic union checks for batches sharing a department, waste category, and collection cycle.
+- **SVT-18 scorecard:** Authenticated APIs accept T01–T18, PASSIONIT and PRUTL assessment inputs, calculate BSI, Φ, SII and USRI using the supplied playbook formulas, and persist hospital-scoped assessment runs. Raw and confidence-adjusted scores are retained separately.
 - **API contract:** See [docs/api-contract.md](docs/api-contract.md).
 - **Engineering decisions:** See [docs/decisions.md](docs/decisions.md).
 
@@ -95,7 +96,7 @@ From the `backend/` directory:
 python seed.py
 ```
 
-Seeded records and scorecard values are illustrative demonstration data, not measured hospital observations. The batch generator also contains a benchmark constant that requires source attribution or replacement before any real-world interpretation.
+Seeded operational records are illustrative demonstration data, not measured hospital observations. Scorecard test definitions and approved formula configuration are seeded, but no completed scorecard runs or example assessment scores are created. Submit actual auditor assessment inputs through the scorecard API. The batch generator also contains a benchmark constant that requires source attribution or replacement before any real-world interpretation.
 
 ### 6. Run backend tests
 
@@ -129,12 +130,13 @@ A manual union endpoint is also present for authenticated users. The DSU logic i
 - Tracking data is marked as simulated in the data model. Do not describe the project as connected to physical RFID hardware.
 - A classification-event schema exists, but do not claim a trained image-classification model is integrated unless the inference code and model weights are added and tested.
 - Debug mode is disabled by default. Enable it only for isolated local development; never expose the Flask development server publicly.
-- **Hospital data isolation (security branch):** Department, collection-cycle, batch, timeline, and DSU endpoints now derive hospital scope from the authenticated, active database user. Client-supplied hospital IDs cannot switch a user into another tenant. Cross-hospital batch reads, writes, cycle creation, and DSU unions are rejected. The integration suite exercises two hospitals and currently passes in CI (14 tests). Review [the security branch pull request](../../pull/2) before merging.
+- **Hospital data isolation:** Department, collection-cycle, batch, timeline, DSU, and scorecard-run endpoints derive hospital scope from the authenticated, active database user. Client-supplied hospital IDs cannot switch a user into another tenant. Cross-hospital reads and writes are rejected.
 - The revised seed script requires new per-role passwords for newly created demo users. Existing demo users in a database seeded with the old shared password are not automatically rotated by `get_or_create`; reset those accounts or recreate the local demo database before reusing it.
-- Scorecard data is not yet tenant-owned in the schema: `ScorecardRun` currently has no `hospital_id`. Keep scorecard/report endpoints unavailable until ownership, queries, and tests are added for hospital scope.
+- Legacy illustrative scorecard runs created before tenant ownership have a null `hospital_id` and are intentionally omitted from tenant-scoped scorecard API results. New runs always record hospital and assessor ownership.
 - Continue production-readiness tests for seed-account lifecycle, database failure handling, migration upgrades, and full end-to-end frontend/backend workflows.
-- The seed script includes illustrative fixed scorecard examples and a benchmark-derived batch quantity constant. Keep these clearly labeled as synthetic until every underlying data source is documented and validated.
-- Review the DSU grouping endpoint's group-membership query with transitive test cases before relying on it for operational reporting.
+- Scorecard scores are submitted assessment inputs, not inferred facts. Governance, staffing, procurement and resilience assessments require human-audited evidence. Do not label an assessment as system-assisted unless the supporting evidence was actually derived from verified WasteLoop data.
+- The batch generator still includes a benchmark-derived quantity constant. Keep it clearly labeled as synthetic until its source is documented and validated.
+- The scorecard's formula implementation follows the uploaded SVT-18 playbook. Its printed sample outputs do not match its written formulas; the implementation follows the formulas, and the calculated sample is covered by tests.
 
 ## Further documentation
 

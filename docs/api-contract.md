@@ -358,90 +358,90 @@ Circularity metrics should be derived from actual system data such as:
 
 # 13. Scorecard — T01 to T18
 
-The scorecard follows the supplied **PASSIONIT–PRUTL–KALKI–AIDHARMA Framework**.
+The scorecard follows the supplied **PASSIONIT–PRUTL–KALKI–AIDHARMA Framework**. It contains 18 tests grouped into four weighted layers. Individual test and macro-dimension scores use a 0–10 scale.
 
-The scorecard contains 18 tests:
-
-```text
-T01 – T18
-```
-
-The tests are organized into four layers with the following weights:
-
-| Layer   | Weight |
-| ------- | -----: |
-| Layer 1 |   0.15 |
-| Layer 2 |   0.25 |
-| Layer 3 |   0.35 |
-| Layer 4 |   0.25 |
-
-Scores use a **0–10 scale**.
-
-The detailed definitions and interpretation of T01–T18 are maintained in the project scoring reference document.
-
----
+| Layer | Test codes | Weight |
+| --- | --- | ---: |
+| Layer 1 — Core Ideology & Narrative Compliance | T01–T05 | 0.15 |
+| Layer 2 — Institutional Governance & Internal Oversight | T06–T13 | 0.25 |
+| Layer 3 — Non-Linear Systemic Shock & Survival Matrices | T14–T16 | 0.35 |
+| Layer 4 — Civilizational Integration & Public Harmony | T17–T18 | 0.25 |
 
 ## Scorecard Endpoints
 
-| Method | Endpoint                               | Purpose                           |
-| ------ | -------------------------------------- | --------------------------------- |
-| GET    | `/scorecard/tests`                     | Get configured T01–T18 tests      |
-| POST   | `/scorecard/runs`                      | Create a scorecard run            |
-| GET    | `/scorecard/runs`                      | List scorecard runs               |
-| GET    | `/scorecard/runs/<id>`                 | Get a scorecard run               |
-| POST   | `/scorecard/runs/<id>/tests/<test_id>` | Submit/update a test result       |
-| POST   | `/scorecard/runs/<id>/passionit-prutl` | Calculate PASSIONIT/PRUTL results |
-| GET    | `/scorecard/config`                    | Get scorecard configuration       |
-| PATCH  | `/scorecard/config`                    | Update scorecard configuration    |
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | \`/scorecard/tests\` | Get T01–T18 definitions grouped by layer |
+| GET | \`/scorecard/config\` | Get active confidence, layer weights and Φ parameters |
+| PATCH | \`/scorecard/config\` | Version the active configuration (admin only) |
+| POST | \`/scorecard/runs\` | Calculate and save one hospital assessment |
+| GET | \`/scorecard/runs\` | List runs belonging to the authenticated user's hospital |
+| GET | \`/scorecard/runs/<id>\` | Get one hospital-owned run and its evidence/results |
 
----
+Creating a run requires an \`admin\` or \`auditor\` token. A run records its hospital, assessor, assessment label, raw inputs, configuration snapshot and calculated results. Runs created by one hospital cannot be read by another hospital.
 
-# 14. Dynamic Score Generation
+## Calculation rules — formulas as written in the SVT-18 playbook
 
-**Scores must not be hardcoded in the frontend.**
+1. **Confidence adjustment:** for every test, \`adjusted_score = raw_score × C\`. The active configuration supplies the default confidence; an assessment may submit its applicable confidence value.
+2. **Layer averages:** average the adjusted scores for the tests in each layer.
+3. **Base Systemic Index (BSI):** \`BSI = (0.15 × L1) + (0.25 × L2) + (0.35 × L3) + (0.25 × L4)\`, using the active layer weights.
+4. **Shock coefficient (Φ):** calculate the piecewise coefficient for each configured critical test (T14, T15, T16) using its **raw** score, then multiply the coefficients:
+   - score ≥ 6: \`φ(score) = 1.0\`
+   - score ≥ 2 and below 6: \`φ(score) = 0.1 + 0.15 × score\`
+   - score below 2: \`φ(score) = 0.01\`
+5. **Systemic Integrity Index (SII):** \`SII = BSI × Φ\`.
+6. **PASSIONIT:** arithmetic mean of its nine submitted dimensions.
+7. **PRUTL:** arithmetic mean of its five submitted dimensions.
+8. **Capacity survival:** \`capacity_survival = (10 − PRUTL) / 10\`.
+9. **Unified Systemic Resilience Index (USRI):** \`USRI = PASSIONIT × capacity_survival × SII\`.
 
-The frontend must request score information from the backend API.
+The calculation service validates all 18 test scores, all nine PASSIONIT dimensions, all five PRUTL dimensions, the confidence range and layer weights. Scores and confidence must be finite values in their allowed ranges. The approved framework configuration is centrally managed rather than writable by a hospital administrator. It does not substitute the playbook's printed sample outputs for calculated values.
 
-Example:
+## POST \`/scorecard/runs\`
 
-```http
-GET /api/scorecard/runs/15
-```
+Example request shape (all 18 test codes and all macro dimensions are required):
 
-The backend generates/returns the current scorecard result based on the configured scoring logic and available assessment data.
-
-Example response:
-
-```json
+\`\`\`json
 {
-  "data": {
-    "run_id": 15,
-    "tests": [
-      {
-        "test_id": "T01",
-        "score": 7.2
-      },
-      {
-        "test_id": "T02",
-        "score": 6.8
-      }
-    ],
-    "layers": {
-      "layer_1": 7.0,
-      "layer_2": 6.5,
-      "layer_3": 7.4,
-      "layer_4": 6.9
-    }
+  "assessment_label": "Quarter 1 2027 audit",
+  "test_scores": {
+    "T01": 3.0, "T02": 2.5, "T03": 4.0, "T04": 2.0, "T05": 3.5,
+    "T06": 2.0, "T07": 3.5, "T08": 3.0, "T09": 4.0, "T10": 2.5,
+    "T11": 5.0, "T12": 4.5, "T13": 3.0,
+    "T14": 3.0, "T15": 2.0, "T16": 2.5, "T17": 3.5, "T18": 2.0
   },
-  "meta": {}
+  "passionit_dimensions": {
+    "purpose_driven_throughput": 8.5,
+    "autonomous_asset_depth": 7.0,
+    "systemic_skill_upskilling": 4.0,
+    "sovereign_tech_ingestion": 6.5,
+    "infrastructure_agility": 5.0,
+    "operational_longevity": 6.0,
+    "network_nodes_connectivity": 4.5,
+    "innovation_velocity": 3.0,
+    "trust_generation_capacity": 7.5
+  },
+  "prutl_dimensions": {
+    "predatory_profit_maximization": 8.0,
+    "regulatory_paperwork_spoofing": 8.5,
+    "un_empowered_labor_exploitation": 9.0,
+    "transactional_myopia": 7.5,
+    "legacy_infrastructure_inertia": 8.0
+  },
+  "evidence": {
+    "T01": {
+      "source": "auditor_only",
+      "notes": "Auditor inspected current waste segregation records."
+    }
+  }
 }
-```
+\`\`\`
 
-The numerical values above are only an example of the response structure. They must not be used as fixed application values.
+If \`confidence\` is omitted, the active configured confidence is used. Evidence entries may be supplied for each test; omitted entries are stored as \`auditor_only\` with no notes. Use \`system_assisted\` only when the evidence actually comes from a verified automated source.
 
-The exact operational-data-to-test-score formulas should be treated as configurable/backend logic unless explicitly defined by the project authority.
+The API calculates the metrics server-side, saves one completed run, and returns its run ID, hospital/assessor ownership, raw and adjusted T01–T18 scores, layer scores, BSI, Φ, SII, PASSIONIT, PRUTL, capacity survival and USRI. The run also stores the configuration snapshot used so a later centrally approved configuration change does not rewrite past assessments.
 
----
+The playbook's example inputs produce approximately BSI 1.43594, Φ 0.1045, SII 0.15006 and USRI 0.15606 when the written formulas are applied. The printed sample output values in the supplied playbook differ from these formula-derived results; this implementation follows the **written formulas**.
 
 # 15. Dashboard KPIs
 

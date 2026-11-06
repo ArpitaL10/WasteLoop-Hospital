@@ -172,43 +172,19 @@ The frontend must consume the generated API responses rather than contain fixed 
 
 ## Decision 10 — Scorecard
 
-**Decision:** The project will implement the supplied T01–T18 scorecard framework.
+**Decision:** Implement the supplied T01–T18 SVT-18 assessment framework as a backend scorecard module.
 
-The scorecard consists of four layers with weights:
+The scorecard consists of four layers with weights 0.15, 0.25, 0.35 and 0.25. Each test and macro-dimension score uses a 0–10 scale. Each assessment run belongs to one hospital and records its assessor, evidence inputs, configuration snapshot and calculated results.
 
-| Layer   | Weight |
-| ------- | -----: |
-| Layer 1 |   0.15 |
-| Layer 2 |   0.25 |
-| Layer 3 |   0.35 |
-| Layer 4 |   0.25 |
+## Decision 11 — Dynamic Score Generation
 
-The score scale is 0–10.
+**Decision:** Scorecard values must not be hardcoded in the frontend or inserted as pre-completed demo scores by the seed script.
 
-The system will also support:
+An admin/auditor submits the T01–T18 test scores, evidence confidence, nine PASSIONIT dimensions and five PRUTL dimensions to the backend. The Flask calculation service applies the formulas in the supplied SVT-18 playbook and persists a new hospital-scoped run. The API returns the generated results.
 
-* PASSIONIT
-* PRUTL
-* SII
-* USRI
+The written formulas are authoritative where the playbook's printed example outputs differ from its own formulas. The calculation implementation preserves the raw T14–T16 scores for the non-linear Φ calculation while using confidence-adjusted scores for the layer averages and BSI. The backend snapshots the configuration used by each run so historical results remain reproducible.
 
-The detailed T01–T18 definitions are maintained in the project authority/scoring reference.
-
----
-
-## Decision 11 — Dynamic Scores
-
-**Decision:** Score values must not be hardcoded in the frontend.
-
-Scores will be returned through backend/API responses.
-
-The backend will generate score responses using the configured scoring logic and available assessment data.
-
-Example/reference scores from project documentation are not to be used as permanent application values.
-
-Where an exact operational-data-to-test-score formula has not been specified by the project authority, the implementation must not falsely attribute an invented formula to the authority.
-
----
+Some test inputs concern governance, worker training, procurement and resilience, which cannot be reliably inferred from waste-batch telemetry alone. Those inputs require human-audited evidence until a verified system evidence source is integrated. A client must not label evidence as system-assisted unless that provenance is real.
 
 ## Decision 12 — Database
 

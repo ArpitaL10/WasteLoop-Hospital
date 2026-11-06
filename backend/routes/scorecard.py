@@ -171,10 +171,13 @@ def create_scorecard_run():
         return jsonify({"error": "evidence must be an object."}), 400
 
     try:
-        confidence = data.get("confidence", config.confidence)
+        if "confidence" in data:
+            raise ScorecardInputError(
+                "confidence is controlled by the approved scorecard configuration."
+            )
         calculation = calculate_scorecard(
             test_scores=test_scores,
-            confidence=confidence,
+            confidence=config.confidence,
             passionit_dimensions=passionit_dimensions,
             prutl_dimensions=prutl_dimensions,
             layer_weights=config.layer_weights,

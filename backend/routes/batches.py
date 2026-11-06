@@ -140,7 +140,7 @@ def create_batch():
     db.session.flush()
 
     batch.group_representative_id = batch.id
-    maybe_union(batch)
+    maybe_union(batch, hospital_id=user.hospital_id)
 
     db.session.commit()
 

@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timedelta
 
 from werkzeug.security import generate_password_hash
@@ -427,7 +428,7 @@ def seed_reference_data():
     return categories, layers, tests, config
 
 
-def seed_operational_data(categories):
+def seed_operational_data(categories, seed_passwords):
     hospital, _ = get_or_create(
         Hospital,
         {"code": "WLH-001"},
@@ -476,7 +477,7 @@ def seed_operational_data(categories):
                 "role_id": roles[role_name].id,
                 "name": name,
                 "email": email,
-                "password_hash": generate_password_hash("ChangeMe123!"),
+                "password_hash": generate_password_hash(seed_passwords[role_name]),
                 "is_active": True,
             },
         )
@@ -753,11 +754,29 @@ def seed_scorecard_data(tests, auditor):
 
 
 def main():
+    seed_roles = ("admin", "staff", "handler", "auditor")
+    seed_passwords = {
+        role: os.getenv(f"WASTELOOP_{role.upper()}_SEED_PASSWORD", "")
+        for role in seed_roles
+    }
+    invalid_roles = [
+        role for role, password in seed_passwords.items()
+        if len(password) < 16
+    ]
+    if invalid_roles:
+        raise RuntimeError(
+            "Set a unique WASTELOOP_<ROLE>_SEED_PASSWORD of at least "
+            "16 characters for every demo role in .env before seeding."
+        )
+
     with app.app_context():
         try:
             categories, layers, tests, config = seed_reference_data()
 
-            hospital, admin, auditor = seed_operational_data(categories)
+            hospital, admin, auditor = seed_operational_data(
+                categories,
+                seed_passwords
+            )
 
             seed_scorecard_data(tests, auditor)
 

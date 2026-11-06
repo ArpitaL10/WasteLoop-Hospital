@@ -100,26 +100,31 @@ def maybe_union(new_batch):
 
 
 def get_group(batch_id):
+    """Return every member of a DSU set, including indirect descendants.
+
+    Parent pointers can form chains after multiple unions. Traverse the
+    reverse parent edges rather than selecting only direct children of the
+    representative.
+    """
     root_id = find_representative(batch_id)
 
     if root_id is None:
         return []
 
-    batches = WasteBatch.query.filter(
-        WasteBatch.id == root_id
-    ).all()
+    group_ids = {root_id}
+    frontier = [root_id]
 
-    direct_members = WasteBatch.query.filter(
-        WasteBatch.group_representative_id == root_id
-    ).all()
+    while frontier:
+        children = WasteBatch.query.filter(
+            WasteBatch.group_representative_id.in_(frontier),
+            WasteBatch.id.notin_(group_ids),
+        ).all()
 
-    ids = {batch.id for batch in batches}
-
-    for batch in direct_members:
-        ids.add(batch.id)
+        frontier = [batch.id for batch in children]
+        group_ids.update(frontier)
 
     return WasteBatch.query.filter(
-        WasteBatch.id.in_(ids)
+        WasteBatch.id.in_(group_ids)
     ).order_by(WasteBatch.id).all()
 
 
